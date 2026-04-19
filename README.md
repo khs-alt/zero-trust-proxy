@@ -157,21 +157,22 @@ networksetup -setsecurewebproxystate Wi-Fi off
 
 ### TUN 모드 (투명 프록시)
 
-root 권한이 필요하다. `configs/config.yaml`에서 `proxy.mode`를 `"tun"`으로 변경한 뒤 실행한다.
+TUN 모드는 TUN 가상 네트워크 디바이스를 이용해 모든 트래픽을 투명하게 가로채는 방식이다. 애플리케이션의 프록시 설정 없이도 트래픽이 프록시를 경유한다.
 
-```bash
-sudo ./ztproxy -config ./configs/config.yaml
-```
-
-macOS에서는 TUN 인터페이스에 대한 라우팅 설정이 추가로 필요하다.
-
-```bash
-sudo ./scripts/setup-tun.sh <interface_name>
-```
+> **단일 머신에서의 제약**: 같은 머신에서는 클라이언트(curl)와 프록시가 동일한 라우팅 테이블을 공유한다. 프록시 아웃바운드의 루프 방지용 호스트 라우트(/32)가 클라이언트 트래픽까지 TUN을 우회시키기 때문에, 프로세스별 라우팅 분리(macOS `pf` 패킷 필터, UID 기반 라우팅 등)가 별도로 필요하다. 클라이언트와 프록시가 네트워크적으로 분리된 **Docker E2E 환경에서 테스트하는 것을 권장한다.**
 
 ### Docker Compose (E2E 테스트)
 
-WireGuard VPN 위에서 투명 프록시를 테스트하는 환경이다.
+WireGuard VPN 위에서 투명 프록시를 테스트하는 환경이다. 클라이언트(`zt-client`)와 프록시(`zt-server`)가 별도 컨테이너로 분리되어 실제 배포 환경과 같은 네트워크 구조를 재현한다. TUN 모드의 단일 머신 제약이 없으므로 투명 프록시 E2E 테스트에 적합하다.
+
+```
+┌─────────────┐   WireGuard VPN   ┌─────────────┐
+│  zt-client  │ ───────────────── │  zt-server   │
+│  (curl 등)  │   10.0.0.0/24     │  (TUN 프록시) │
+└─────────────┘                   └──────┬───────┘
+                                         │
+                                    인터넷 (실제 서버)
+```
 
 ```bash
 # 1. WireGuard 키 생성 (최초 1회)

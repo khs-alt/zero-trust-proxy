@@ -19,8 +19,14 @@ else
     wg setconf wg0 /tmp/wg0-stripped.conf
     ip addr add 10.0.0.2/24 dev wg0
     ip link set up dev wg0
-    # Add route to reach server's WireGuard IP
-    ip route add 10.0.0.0/24 dev wg0 || true
+
+    # Route ALL traffic through WireGuard (not just 10.0.0.0/24)
+    # Keep route to WireGuard endpoint via real gateway to avoid loop
+    GATEWAY=$(ip route | awk '/default/ {print $3}')
+    ip route add 172.30.0.10/32 via "$GATEWAY" || true
+    # 0.0.0.0/1 + 128.0.0.0/1 covers all IPs but is more specific than default (0.0.0.0/0)
+    ip route add 0.0.0.0/1 dev wg0 || true
+    ip route add 128.0.0.0/1 dev wg0 || true
 fi
 
 echo "[client] WireGuard interface:"
@@ -52,9 +58,9 @@ echo ""
 echo "Run tests with:"
 echo "  docker exec -it zt-client /test.sh"
 echo ""
-echo "Or manually:"
-echo "  docker exec -it zt-client curl -x http://10.0.0.1:8080 http://example.com"
-echo "  docker exec -it zt-client curl -x http://10.0.0.1:8080 --cacert /certs/ca.crt https://example.com"
+echo "Or manually (transparent proxy - no -x flag needed):"
+echo "  docker exec -it zt-client curl --cacert /certs/ca.crt https://example.com"
+echo "  docker exec -it zt-client curl http://example.com"
 echo "============================================"
 echo ""
 
