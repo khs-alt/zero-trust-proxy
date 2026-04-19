@@ -1,0 +1,47 @@
+services:
+  # === WireGuard Server + Zero Trust Proxy ===
+  server:
+    build: .
+    container_name: zt-server
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.ip_forward=1
+    volumes:
+      - ./configs:/etc/ztproxy/configs
+      - shared-certs:/shared-certs
+      - ./docker/wg-server:/etc/wireguard
+    ports:
+      - "51820:51820/udp"   # WireGuard
+      - "9080:8080"         # Proxy (for external access/debugging)
+    networks:
+      wgnet:
+        ipv4_address: 172.30.0.10
+    entrypoint: ["/bin/sh", "/etc/wireguard/entrypoint.sh"]
+
+  # === WireGuard Client ===
+  client:
+    image: alpine:3.19
+    container_name: zt-client
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./docker/wg-client:/etc/wireguard
+      - shared-certs:/certs:ro
+      - ./docker/test.sh:/test.sh:ro
+    depends_on:
+      - server
+    networks:
+      wgnet:
+        ipv4_address: 172.30.0.20
+    entrypoint: ["/bin/sh", "/etc/wireguard/entrypoint.sh"]
+
+networks:
+  wgnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  shared-certs:

@@ -1,0 +1,24 @@
+tun:
+  ip: "10.0.0.1"
+  mtu: 1500
+
+ca:
+  cert_path: "./certs/ca.crt"
+  key_path: "./certs/ca.key"
+  auto_generate: true
+
+policy:
+  rules_path: "./configs/policies.yaml"
+  default_action: "allow"
+
+log:
+  level: "info"
+  format: "text"
+
+proxy:
+  # "local" = TCP listener mode (no TUN, no sudo, easy testing)
+  # "tun"   = TUN device mode (transparent proxy, requires sudo)
+  mode: "local"
+  listen_addr: ":8080"
+  connect_timeout: "10s"
+  cert_cache_ttl: "1h"

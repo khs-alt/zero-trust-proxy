@@ -1,0 +1,6 @@
+certs/
+docker/
+*.md
+.git
+.gitignore
+ztproxy

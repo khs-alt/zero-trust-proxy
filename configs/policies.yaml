@@ -1,0 +1,34 @@
+rules:
+  - name: "allow-dns"
+    action: "allow"
+    priority: 10
+    conditions:
+      dest_ports: [53]
+
+  - name: "block-tracking"
+    action: "deny"
+    priority: 20
+    conditions:
+      hosts:
+        - "*.doubleclick.net"
+        - "*.tracking.com"
+        - "*.ads.google.com"
+
+  - name: "log-api-calls"
+    action: "log"
+    priority: 40
+    conditions:
+      paths:
+        - "/api/*"
+
+  - name: "allow-all-https"
+    action: "allow"
+    priority: 100
+    conditions:
+      dest_ports: [443, 8443]
+
+  - name: "allow-all-http"
+    action: "allow"
+    priority: 101
+    conditions:
+      dest_ports: [80, 8080]

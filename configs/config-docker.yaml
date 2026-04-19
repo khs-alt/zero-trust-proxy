@@ -1,0 +1,22 @@
+tun:
+  ip: "10.0.0.1"
+  mtu: 1420
+
+ca:
+  cert_path: "/shared-certs/ca.crt"
+  key_path: "/shared-certs/ca.key"
+  auto_generate: true
+
+policy:
+  rules_path: "/etc/ztproxy/configs/policies.yaml"
+  default_action: "allow"
+
+log:
+  level: "info"
+  format: "text"
+
+proxy:
+  mode: "local"
+  listen_addr: ":8080"
+  connect_timeout: "10s"
+  cert_cache_ttl: "1h"

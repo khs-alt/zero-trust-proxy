@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Build outputs
+ztproxy
+*.exe
+*.out
+*.test
+coverage.out
+
+# Secrets and local certs
+certs/*.crt
+certs/*.key
+docker/wg-server/wg0.conf
+docker/wg-client/wg0.conf
+
+# Logs and temp files
+*.log
+tmp/
+dist/
+build/
