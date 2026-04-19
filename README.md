@@ -74,19 +74,86 @@ go build -o ztproxy ./cmd/ztproxy/
 ## 실행
 
 ### Local 모드 (기본)
+— macOS 설정 가이드
 
-root 권한이 필요 없다.
+Local 모드는 명시적 HTTP 프록시로 동작한다. 프록시 자체는 root 권한이 필요 없지만, CA 인증서를 시스템 키체인에 등록할 때 `sudo`가 필요하다.
+
+#### 1. 프록시 실행
 
 ```bash
-# 프록시 실행
-./ztproxy -config ./configs/config.yaml
+go run ./cmd/ztproxy/ -config ./configs/config.yaml
+```
 
-# 테스트 (다른 터미널에서)
+최초 실행 시 `certs/` 디렉터리에 CA 인증서(`ca.crt`)와 개인키(`ca.key`)가 자동 생성된다. 이후 실행에서는 동일한 인증서를 재사용한다.
+
+#### 2. CA 인증서를 macOS 키체인에 등록
+
+프록시는 HTTPS 트래픽을 복호화하기 위해 자체 CA로 가짜 인증서를 발급한다. 브라우저가 이를 신뢰하려면 CA 인증서를 시스템 키체인에 루트 인증서로 등록해야 한다.
+
+```bash
+sudo security add-trusted-cert -d -r trustRoot \
+  -k /Library/Keychains/System.keychain ./certs/ca.crt
+```
+
+> **주의**: 인증서 등록 후 **Chrome 등 브라우저를 완전히 종료 후 재시작**해야 한다. 브라우저가 실행 중일 때 등록하면 `NET::ERR_CERT_AUTHORITY_INVALID` 에러가 발생할 수 있다.
+
+인증서 등록을 해제하려면:
+
+```bash
+sudo security remove-trusted-cert -d ./certs/ca.crt
+```
+
+#### 3. macOS Wi-Fi 프록시 설정
+
+시스템의 모든 HTTP/HTTPS 트래픽이 프록시를 경유하도록 설정한다.
+
+**GUI**: 시스템 설정 → Wi-Fi → 연결된 네트워크 → 세부사항 → 프록시
+- **웹 프록시 (HTTP)**: 서버 `127.0.0.1`, 포트 `8080`
+- **보안 웹 프록시 (HTTPS)**: 서버 `127.0.0.1`, 포트 `8080`
+
+**CLI**:
+
+```bash
+# 프록시 켜기
+networksetup -setwebproxy Wi-Fi 127.0.0.1 8080
+networksetup -setsecurewebproxy Wi-Fi 127.0.0.1 8080
+```
+
+#### 4. 정책 설정
+
+`configs/policies.yaml`을 편집하여 차단/허용/로깅 규칙을 정의한다. 기본 설정(`default_action: allow`)에서는 규칙에 매칭되지 않는 트래픽은 모두 허용된다.
+
+```yaml
+rules:
+  - name: "block-naver"
+    action: "deny"
+    priority: 10
+    conditions:
+      snis:
+        - "naver.com"
+        - "*.naver.com"
+```
+
+> **참고**: HTTPS 차단에는 `hosts`가 아닌 `snis` 조건을 사용한다. 연결 수준 정책 평가 시점에는 아직 HTTP 요청이 파싱되기 전이므로 TLS ClientHello의 SNI 값으로 매칭한다.
+
+#### 5. 동작 확인
+
+```bash
+# curl로 빠르게 테스트 (별도 터미널에서)
 curl -x http://localhost:8080 http://example.com
 curl -x http://localhost:8080 --cacert ./certs/ca.crt https://example.com
 ```
 
-`-x` 옵션으로 프록시 주소를 지정한다. HTTPS의 경우 자동 생성된 CA 인증서(`./certs/ca.crt`)를 신뢰하도록 `--cacert` 옵션을 추가해야 한다.
+브라우저에서 차단된 도메인에 접속하면 연결이 거부되고, 프록시 로그에 `request denied by policy` 메시지가 출력된다.
+
+#### 6. 사용 종료 시 프록시 해제
+
+프록시를 끄기 전에 반드시 시스템 프록시 설정을 해제한다. 해제하지 않으면 인터넷 접속이 안 된다.
+
+```bash
+networksetup -setwebproxystate Wi-Fi off
+networksetup -setsecurewebproxystate Wi-Fi off
+```
 
 ### TUN 모드 (투명 프록시)
 
