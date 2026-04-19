@@ -2,7 +2,7 @@
 .DS_Store
 
 # Build outputs
-ztproxy
+/ztproxy
 *.exe
 *.out
 *.test
