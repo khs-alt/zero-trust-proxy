@@ -61,6 +61,10 @@ func (p *PIP) BuildContext(
 		ctx.ContentLength = req.ContentLength
 	}
 
+	if ctx.Host == "" && sni != "" {
+		ctx.Host = sni
+	}
+
 	return ctx
 }
 
