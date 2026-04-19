@@ -1,34 +1,36 @@
 rules:
-  - name: "allow-dns"
-    action: "allow"
+  # --- 차단 규칙 (낮은 priority = 높은 우선순위) ---
+  - name: "block-naver"
+    action: "deny"
     priority: 10
     conditions:
-      dest_ports: [53]
+      snis:
+        - "naver.com"
+        - "*.naver.com"
+        - "*.naver.net"
+
+  - name: "block-facebook"
+    action: "deny"
+    priority: 10
+    conditions:
+      snis:
+        - "facebook.com"
+        - "*.facebook.com"
+        - "*.fbcdn.net"
+        - "*.facebook.net"
 
   - name: "block-tracking"
     action: "deny"
     priority: 20
     conditions:
-      hosts:
+      snis:
         - "*.doubleclick.net"
         - "*.tracking.com"
-        - "*.ads.google.com"
 
+  # --- 로깅 규칙 ---
   - name: "log-api-calls"
     action: "log"
     priority: 40
     conditions:
       paths:
         - "/api/*"
-
-  - name: "allow-all-https"
-    action: "allow"
-    priority: 100
-    conditions:
-      dest_ports: [443, 8443]
-
-  - name: "allow-all-http"
-    action: "allow"
-    priority: 101
-    conditions:
-      dest_ports: [80, 8080]
