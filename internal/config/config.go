@@ -16,8 +16,9 @@ type Config struct {
 }
 
 type TUNConfig struct {
-	IP  string `yaml:"ip"`  // e.g., "10.0.0.1"
-	MTU int    `yaml:"mtu"` // e.g., 1500
+	IP   string `yaml:"ip"`   // e.g., "10.0.0.1"
+	Name string `yaml:"name"` // optional fixed device name, e.g., "ztun0"
+	MTU  int    `yaml:"mtu"`  // e.g., 1500
 }
 
 type CAConfig struct {

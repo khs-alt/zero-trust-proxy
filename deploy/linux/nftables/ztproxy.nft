@@ -1,0 +1,12 @@
+table inet ztproxy {
+  chain input {
+    type filter hook input priority 0;
+    policy drop;
+
+    iif "lo" accept
+    ct state established,related accept
+
+    tcp dport 22 accept
+    udp dport 51820 accept
+  }
+}

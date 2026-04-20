@@ -12,10 +12,13 @@ type Device struct {
 	name  string
 }
 
-func NewDevice() (*Device, error) {
-	ifce, err := water.New(water.Config{
+func NewNamedDevice(name string) (*Device, error) {
+	cfg := water.Config{
 		DeviceType: water.TUN,
-	})
+	}
+	cfg.Name = name
+
+	ifce, err := water.New(cfg)
 	if err != nil {
 		return nil, fmt.Errorf("create TUN: %w", err)
 	}

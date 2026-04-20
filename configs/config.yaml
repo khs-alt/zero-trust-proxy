@@ -1,5 +1,7 @@
 tun:
   ip: "10.0.0.1"
+  # Optional fixed TUN name for Linux host deployments, e.g. "ztun0"
+  # name: ""
   mtu: 1500
 
 ca:
