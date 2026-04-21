@@ -37,7 +37,8 @@ start_route() {
   tun_name="$(get_tun_name)"
   wait_for_tun "${tun_name}"
   ip link set dev "${tun_name}" up
-  ip rule replace priority "${RULE_PRIORITY}" iif "${WG_INTERFACE}" table "${ROUTE_TABLE}"
+  ip rule del priority "${RULE_PRIORITY}" iif "${WG_INTERFACE}" table "${ROUTE_TABLE}" 2>/dev/null || true
+  ip rule add priority "${RULE_PRIORITY}" iif "${WG_INTERFACE}" table "${ROUTE_TABLE}"
   ip route replace table "${ROUTE_TABLE}" default dev "${tun_name}"
 }
 
