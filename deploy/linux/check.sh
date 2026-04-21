@@ -91,7 +91,16 @@ check_route_rule() {
 check_route_table() {
   local tun_name="$1"
 
-  if ip route show table "${ROUTE_TABLE}" | grep -Eq "^default .* dev ${tun_name}([[:space:]]|\$)"; then
+  if ip route show table "${ROUTE_TABLE}" | awk -v tun="${tun_name}" '
+    $1 == "default" {
+      for (i = 1; i < NF; i++) {
+        if ($i == "dev" && $(i + 1) == tun) {
+          found = 1
+        }
+      }
+    }
+    END { exit(found ? 0 : 1) }
+  '; then
     pass "route table ${ROUTE_TABLE} default via ${tun_name}"
   else
     fail "route table ${ROUTE_TABLE} missing default dev ${tun_name}"
