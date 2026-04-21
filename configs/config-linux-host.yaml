@@ -10,7 +10,7 @@ ca:
 
 policy:
   rules_path: "/etc/ztproxy/policies.yaml"
-  default_action: "deny"
+  default_action: "allow"
 
 log:
   level: "info"
