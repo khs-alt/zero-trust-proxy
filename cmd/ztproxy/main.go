@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -39,11 +40,7 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	// CA certificate
-	if dir := filepath.Dir(cfg.CA.CertPath); dir != "" {
-		os.MkdirAll(dir, 0755)
-	}
-	ca, err := cert.LoadOrGenerate(cfg.CA.CertPath, cfg.CA.KeyPath)
+	ca, err := setupCA(cfg)
 	if err != nil {
 		logger.Error("CA setup failed", "err", err)
 		os.Exit(1)
@@ -263,7 +260,7 @@ func handleHTTPForward(w http.ResponseWriter, r *http.Request, pep *policy.PEP, 
 
 // runTUNMode starts the transparent proxy via TUN device.
 func runTUNMode(ctx context.Context, cfg *config.Config, certCache *cert.CertCache, pep *policy.PEP, dialer *proxy.RealDialer, logger *slog.Logger) {
-	dev, err := tundev.NewDevice()
+	dev, err := tundev.NewNamedDevice(cfg.TUN.Name)
 	if err != nil {
 		logger.Error("TUN device creation failed", "err", err)
 		os.Exit(1)
@@ -310,12 +307,47 @@ func runTUNMode(ctx context.Context, cfg *config.Config, certCache *cert.CertCac
 
 	logger.Info("=== Zero Trust Proxy (TUN mode) ===",
 		"tun", dev.Name(), "ip", tunIP.String())
-	logger.Info("Setup:",
-		"1", "sudo ifconfig "+dev.Name()+" "+tunIP.String()+" "+tunIP.String()+" up",
-		"2", "sudo ./scripts/setup-tun.sh "+dev.Name())
+	logTUNSetupHints(cfg, dev.Name(), tunIP, logger)
 
 	<-ctx.Done()
 	logger.Info("shutting down")
+}
+
+func setupCA(cfg *config.Config) (*cert.CA, error) {
+	for _, path := range []string{cfg.CA.CertPath, cfg.CA.KeyPath} {
+		if dir := filepath.Dir(path); dir != "" {
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				return nil, fmt.Errorf("create CA dir: %w", err)
+			}
+		}
+	}
+
+	if cfg.CA.AutoGenerate {
+		return cert.LoadOrGenerate(cfg.CA.CertPath, cfg.CA.KeyPath)
+	}
+
+	return cert.LoadCA(cfg.CA.CertPath, cfg.CA.KeyPath)
+}
+
+func logTUNSetupHints(cfg *config.Config, devName string, tunIP net.IP, logger *slog.Logger) {
+	switch runtime.GOOS {
+	case "darwin":
+		logger.Info("Setup:",
+			"1", "sudo ifconfig "+devName+" "+tunIP.String()+" "+tunIP.String()+" up",
+			"2", "sudo ./scripts/setup-tun.sh "+devName)
+	case "linux":
+		logger.Info("Linux host deployment",
+			"tun", devName,
+			"hint", "use deploy/linux assets with wg-quick@wg0, ztproxy.service, and ztproxy-route.service")
+	default:
+		logger.Info("TUN device requires host-specific routing setup",
+			"tun", devName,
+			"ip", tunIP.String())
+	}
+
+	if cfg.TUN.Name != "" && cfg.TUN.Name != devName {
+		logger.Warn("requested TUN name did not match created device", "requested", cfg.TUN.Name, "created", devName)
+	}
 }
 
 func setupLogger(cfg *config.Config) *slog.Logger {

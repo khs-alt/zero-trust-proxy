@@ -1,0 +1,14 @@
+[Unit]
+Description=Policy routing from WireGuard ingress to ztproxy TUN
+After=ztproxy.service wg-quick@wg0.service
+Requires=ztproxy.service wg-quick@wg0.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/ztproxy-route
+ExecStart=/usr/local/libexec/ztproxy-route.sh start
+ExecStop=/usr/local/libexec/ztproxy-route.sh stop
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
