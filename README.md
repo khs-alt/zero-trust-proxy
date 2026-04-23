@@ -2,7 +2,7 @@
 
 Go로 구현한 **PEP / PDP / PIP 구조의 TLS MITM 정책 프록시.** WireGuard 터널 끝단에서 클라이언트 트래픽을 투명하게 가로채 SNI·host·path·method·header 단위로 `allow` / `deny` / `log`를 적용한다.
 
-> 웹(HTTP/1.1, HTTP/2) enforcement gateway에 초점. QUIC·비웹 TLS는 [Limitations](#limitations--non-goals) 참고.
+> 웹(HTTP/1.1, HTTP/2) enforcement gateway에 초점.
 
 ![Architecture](docs/architecture.svg)
 
