@@ -9,14 +9,14 @@ import (
 // PIP (Policy Information Point) gathers context from the request.
 type PIP struct{}
 
-func (p *PIP) BuildContext(
+func (p *PIP) Build(
 	req *http.Request,
 	srcAddr, dstAddr interface{},
 	sni string,
 	tlsVersion uint16,
 	alpn string,
-) RequestContext {
-	ctx := RequestContext{
+) PolicyInput {
+	ctx := PolicyInput{
 		Timestamp:    time.Now(),
 		SNI:          sni,
 		TLSVersion:   tlsVersion,

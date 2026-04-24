@@ -22,18 +22,18 @@ func (p *PEP) EvaluateHTTP(
 	sni string,
 	tlsVer uint16,
 	alpn string,
-) (Decision, RequestContext) {
-	ctx := p.pip.BuildContext(req, srcAddr, dstAddr, sni, tlsVer, alpn)
-	decision := p.pdp.Evaluate(ctx)
-	return decision, ctx
+) (Decision, PolicyInput) {
+	input := p.pip.Build(req, srcAddr, dstAddr, sni, tlsVer, alpn)
+	decision := p.pdp.Evaluate(input)
+	return decision, input
 }
 
 // EvaluateConnection checks policy at connection level (before HTTP parsing).
 func (p *PEP) EvaluateConnection(
 	srcAddr, dstAddr interface{},
 	sni string,
-) (Decision, RequestContext) {
-	ctx := p.pip.BuildContext(nil, srcAddr, dstAddr, sni, 0, "")
-	decision := p.pdp.Evaluate(ctx)
-	return decision, ctx
+) (Decision, PolicyInput) {
+	input := p.pip.Build(nil, srcAddr, dstAddr, sni, 0, "")
+	decision := p.pdp.Evaluate(input)
+	return decision, input
 }
