@@ -22,9 +22,9 @@ func NewPDP(rules []Rule, defaultAction Decision) *PDP {
 	return &PDP{rules: sorted, defaultAct: defaultAction}
 }
 
-func (p *PDP) Evaluate(ctx RequestContext) Decision {
+func (p *PDP) Evaluate(input PolicyInput) Decision {
 	for _, rule := range p.rules {
-		if matchRule(rule, ctx) {
+		if matchRule(rule, input) {
 			switch strings.ToLower(rule.Action) {
 			case "allow":
 				return Allow
@@ -38,32 +38,32 @@ func (p *PDP) Evaluate(ctx RequestContext) Decision {
 	return p.defaultAct
 }
 
-func matchRule(rule Rule, ctx RequestContext) bool {
+func matchRule(rule Rule, input PolicyInput) bool {
 	c := rule.Conditions
 
-	if len(c.SNIs) > 0 && !matchGlobs(c.SNIs, ctx.SNI) {
+	if len(c.SNIs) > 0 && !matchGlobs(c.SNIs, input.SNI) {
 		return false
 	}
-	if len(c.Hosts) > 0 && !matchGlobs(c.Hosts, ctx.Host) {
+	if len(c.Hosts) > 0 && !matchGlobs(c.Hosts, input.Host) {
 		return false
 	}
-	if len(c.Paths) > 0 && !matchGlobs(c.Paths, ctx.Path) {
+	if len(c.Paths) > 0 && !matchGlobs(c.Paths, input.Path) {
 		return false
 	}
-	if len(c.Methods) > 0 && !containsStr(c.Methods, ctx.Method) {
+	if len(c.Methods) > 0 && !containsStr(c.Methods, input.Method) {
 		return false
 	}
-	if len(c.DestPorts) > 0 && !containsInt(c.DestPorts, ctx.DestPort) {
+	if len(c.DestPorts) > 0 && !containsInt(c.DestPorts, input.DestPort) {
 		return false
 	}
-	if len(c.SourceIPs) > 0 && !matchCIDRs(c.SourceIPs, ctx.SourceIP) {
+	if len(c.SourceIPs) > 0 && !matchCIDRs(c.SourceIPs, input.SourceIP) {
 		return false
 	}
-	if len(c.DestinationIPs) > 0 && !matchCIDRs(c.DestinationIPs, ctx.DestinationIP) {
+	if len(c.DestinationIPs) > 0 && !matchCIDRs(c.DestinationIPs, input.DestinationIP) {
 		return false
 	}
 	for key, pattern := range c.Headers {
-		vals := ctx.Headers.Values(key)
+		vals := input.Headers.Values(key)
 		if len(vals) == 0 {
 			return false
 		}

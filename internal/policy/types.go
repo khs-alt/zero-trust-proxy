@@ -26,8 +26,8 @@ func (d Decision) String() string {
 	}
 }
 
-// RequestContext is gathered by PIP and evaluated by PDP.
-type RequestContext struct {
+// PolicyInput is gathered by PIP and evaluated by PDP.
+type PolicyInput struct {
 	// Network layer
 	SourceIP      string
 	DestinationIP string

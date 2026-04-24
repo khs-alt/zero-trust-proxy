@@ -57,12 +57,12 @@ func (h *TLSMITMHandler) Handle(pc *PeekConn, dst net.TCPAddr) {
 
 	// Connection-level policy check (SNI-based)
 	if h.pep != nil {
-		decision, reqCtx := h.pep.EvaluateConnection(pc.RemoteAddr(), &dst, sni)
+		decision, input := h.pep.EvaluateConnection(pc.RemoteAddr(), &dst, sni)
 		h.logger.Info("connection policy",
 			"decision", decision.String(),
-			"sni", reqCtx.SNI,
-			"src", reqCtx.SourceIP,
-			"dst", fmt.Sprintf("%s:%d", reqCtx.DestinationIP, reqCtx.DestPort))
+			"sni", input.SNI,
+			"src", input.SourceIP,
+			"dst", fmt.Sprintf("%s:%d", input.DestinationIP, input.DestPort))
 		if decision == policy.Deny {
 			h.logger.Warn("connection denied by policy", "sni", sni)
 			return
