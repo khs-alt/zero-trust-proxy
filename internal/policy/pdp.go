@@ -16,6 +16,9 @@ type PDP struct {
 func NewPDP(rules []Rule, defaultAction Decision) *PDP {
 	sorted := make([]Rule, len(rules))
 	copy(sorted, rules)
+	for i := range sorted {
+		sorted[i].PreParseCIDR()
+	}
 	sort.Slice(sorted, func(i, j int) bool {
 		return sorted[i].Priority < sorted[j].Priority
 	})
@@ -56,10 +59,10 @@ func matchRule(rule Rule, input PolicyInput) bool {
 	if len(c.DestPorts) > 0 && !containsInt(c.DestPorts, input.DestPort) {
 		return false
 	}
-	if len(c.SourceIPs) > 0 && !matchCIDRs(c.SourceIPs, input.SourceIP) {
+	if len(c.SourceCIDRs) > 0 && !matchCIDRs(c.SourceNetworks, input.SourceIP) {
 		return false
 	}
-	if len(c.DestinationIPs) > 0 && !matchCIDRs(c.DestinationIPs, input.DestinationIP) {
+	if len(c.DestinationCIDRs) > 0 && !matchCIDRs(c.DestinationNetworks, input.DestinationIP) {
 		return false
 	}
 	for key, pattern := range c.Headers {
@@ -91,19 +94,12 @@ func matchGlobs(patterns []string, value string) bool {
 	return false
 }
 
-func matchCIDRs(cidrs []string, ip string) bool {
+func matchCIDRs(networks []*net.IPNet, ip string) bool {
 	parsed := net.ParseIP(ip)
 	if parsed == nil {
 		return false
 	}
-	for _, cidr := range cidrs {
-		if !strings.Contains(cidr, "/") {
-			cidr += "/32"
-		}
-		_, network, err := net.ParseCIDR(cidr)
-		if err != nil {
-			continue
-		}
+	for _, network := range networks {
 		if network.Contains(parsed) {
 			return true
 		}
