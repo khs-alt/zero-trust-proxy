@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"net"
 	"net/http"
 	"time"
 )
@@ -58,12 +59,33 @@ type Rule struct {
 }
 
 type RuleConditions struct {
-	SourceIPs      []string          `yaml:"source_ips"`      // CIDR
-	DestinationIPs []string          `yaml:"destination_ips"` // CIDR
-	DestPorts      []int             `yaml:"dest_ports"`
-	SNIs           []string          `yaml:"snis"`    // glob
-	Hosts          []string          `yaml:"hosts"`   // glob
-	Paths          []string          `yaml:"paths"`   // glob
-	Methods        []string          `yaml:"methods"` // exact
-	Headers        map[string]string `yaml:"headers"` // key=glob pattern
+	SourceCIDRs      []string          `yaml:"source_cidrs"`      // CIDR
+	DestinationCIDRs []string          `yaml:"destination_cidrs"` // CIDR
+	DestPorts        []int             `yaml:"dest_ports"`
+	SNIs             []string          `yaml:"snis"`    // glob
+	Hosts            []string          `yaml:"hosts"`   // glob
+	Paths            []string          `yaml:"paths"`   // glob
+	Methods          []string          `yaml:"methods"` // exact
+	Headers          map[string]string `yaml:"headers"` // key=glob pattern
+
+	// pre-parse
+	SourceNetworks      []*net.IPNet `yaml:"-"`
+	DestinationNetworks []*net.IPNet `yaml:"-"`
+}
+
+func (r *Rule) PreParseCIDR() {
+	r.Conditions.SourceNetworks = parseCIDRs(r.Conditions.SourceCIDRs)
+	r.Conditions.DestinationNetworks = parseCIDRs(r.Conditions.DestinationCIDRs)
+}
+
+func parseCIDRs(cidrs []string) []*net.IPNet {
+	var result []*net.IPNet
+	for _, cidr := range cidrs {
+		_, network, err := net.ParseCIDR(cidr)
+		if err != nil {
+			continue
+		}
+		result = append(result, network)
+	}
+	return result
 }
